@@ -128,9 +128,10 @@ a:focus {
   text-decoration-thickness: 2px;
 }
 
-/* ── Images & figures ────────────────────────────────── */
+/* ── Images, videos & figures ────────────────────────── */
 
-img {
+img,
+video {
   max-width: 100%;
   height: auto;
   border: 0;
@@ -144,12 +145,14 @@ h1 img {
   border-radius: 6px;
 }
 
-/* Screenshots & network topologies in write-ups */
+/* Screenshots, demos & network topologies in write-ups */
 figure {
   margin: 1.25rem 0;
 }
 
-figure img {
+figure img,
+figure video {
+  display: block;
   border: 1px solid #ddd;
   border-radius: 4px;
 }
@@ -159,7 +162,6 @@ figcaption {
   font-size: 0.9rem;
   color: #555;
 }
-
 /* ── Lists ───────────────────────────────────────────── */
 
 ul,

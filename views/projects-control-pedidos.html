@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Control de Pedidos en Tiempo Real - Xavier Vergara</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+
+  <body>
+    <div class="container">
+      <p><a href="../index.html">← Volver al inicio</a></p>
+
+      <h1>Sistema Web de Control de Pedidos en Tiempo Real</h1>
+
+      <p>
+        <i>
+          Aplicación web interna para el sector de fotografía de Arredo,
+          orientada a centralizar el control de pedidos, la trazabilidad de SKUs
+          y el envío de avisos por correo.
+        </i>
+      </p>
+
+      <p>
+        <!-- TODO: Confirmar la URL final de la demo -->
+        <b>Enlaces:</b>
+        <a
+          href="https://orderforms-demo-production.up.railway.app/login"
+          target="_blank"
+          >Ver demo en vivo</a
+        >
+        <!-- TODO: Descomentar cuando el repo esté prolijo
+        | <a href="https://github.com/tu-usuario/tu-repo" target="_blank">Repositorio en GitHub</a>
+        -->
+      </p>
+
+      <p>
+        <small>
+          La demo pública usa credenciales de prueba y una base de datos
+          separada con pedidos ficticios. No requiere cuenta Microsoft; en
+          producción la autenticación se realiza con Microsoft Entra ID.
+        </small>
+      </p>
+
+      <h3>El problema</h3>
+
+      <p>
+        El control de pedidos se gestionaba sobre planillas Excel y comunicación
+        manual: no existía una fuente única de estado, era difícil saber qué SKU
+        había llegado y en qué pedido, y los avisos por correo se repetían o se
+        perdían entre áreas.
+      </p>
+
+      <h3>Solución y arquitectura</h3>
+
+      <ul>
+        <li>
+          <b>Backend:</b> servidor en <code>Node.js 22 LTS</code> y
+          <code>Express</code> con módulos ESM. Expone una API REST para
+          pedidos, control y administración.
+        </li>
+        <li>
+          <b>Base de datos:</b> <code>MongoDB</code> con <code>Mongoose</code>.
+          Persiste el estado, los ítems encontrados y faltantes, los sets de
+          control y los metadatos de cada pedido. Las sesiones también se
+          almacenan en MongoDB mediante <code>connect-mongo</code>.
+        </li>
+        <li>
+          <b>Planillas y archivos:</b> carga con <code>Multer</code> restringida
+          a archivos <code>.xlsx</code>, parseo de la hoja
+          <code>Hoja1</code> con <code>xlsx-populate</code> y almacenamiento en
+          <code>public/docs</code>.
+        </li>
+        <li>
+          <b>Control por SKU:</b> lectura por escáner o confirmación manual. Los
+          SKUs encontrados se guardan en <code>availableItems</code> y los
+          faltantes en <code>missingItems</code>. El index permite buscar un SKU
+          recibido y filtrar los pedidos que lo contienen.
+        </li>
+        <li>
+          <b>Tiempo real:</b> <code>Socket.IO</code> sincroniza marcas de SKU,
+          cambios de estado y altas o bajas de pedidos entre los clientes
+          conectados.
+        </li>
+        <li>
+          <b>Autenticación:</b> OIDC con Microsoft Entra ID en producción. El
+          panel <code>/admin</code> queda restringido por rol y email; el
+          registro local y la recuperación de contraseña están deshabilitados.
+          El login local aplica rate limit.
+        </li>
+        <li>
+          <b>Notificaciones:</b> envío de correos con Microsoft Graph
+          (<code>/me/sendMail</code>) usando el token delegado del usuario y
+          refresh token. El envío se realiza al cerrar el control y el pedido
+          pasa a <code>Controlado</code>.
+        </li>
+        <li>
+          <b>Frontend:</b> JavaScript vanilla, HTML y CSS, sin framework,
+          priorizando simplicidad operativa y bajo costo de mantenimiento.
+        </li>
+      </ul>
+
+      <h3>Flujo operativo</h3>
+
+      <ul>
+        <li>
+          Se sube una planilla <code>.xlsx</code> y el sistema calcula la
+          cantidad de ítems.
+        </li>
+        <li>
+          El operador controla el pedido escaneando SKUs o confirmando
+          manualmente.
+        </li>
+        <li>
+          Al finalizar, se guarda el set de control, se listan los faltantes y
+          se eliminan duplicados.
+        </li>
+        <li>
+          Se envía el correo al destinatario y el pedido queda como
+          <code>Controlado</code>.
+        </li>
+      </ul>
+
+      <h3>Métricas y administración</h3>
+
+      <p>
+        El panel privado permite gestionar pedidos, usuarios demo y métricas:
+        pedidos pendientes y controlados, SKUs totales, controlados y faltantes,
+        tasa de faltantes, duplicados detectados y limpiados, subidas por día,
+        Top de SKUs faltantes y actividad reciente.
+      </p>
+
+      <h3>Capturas</h3>
+
+      <h4>Sincronización en tiempo real (WebSockets)</h4>
+      <figure>
+        <video autoplay loop muted playsinline>
+          <source src="../videos/demo-pedidos.mp4" type="video/mp4" />
+          Tu navegador no soporta la reproducción de video.
+        </video>
+        <figcaption>
+          Control de pedidos en pantalla dividida: al pickear un SKU en una
+          sesión, la marca se sincroniza en tiempo real en la otra mediante
+          Socket.IO.
+        </figcaption>
+      </figure>
+
+      <h4>Listado de pedidos y búsqueda por SKU</h4>
+      <!-- TODO: Subir la captura estática de la vista principal a /images/ y ajustar el nombre/extensión si hace falta -->
+      <figure>
+        <img
+          src="../images/pedidos-panel.png"
+          alt="Vista principal con listado de pedidos y búsqueda por SKU"
+        />
+        <figcaption>
+          Vista principal con listado de pedidos, estado actual y filtro de
+          búsqueda por SKU recibido.
+        </figcaption>
+      </figure>
+
+      <h4>Panel de métricas y administración</h4>
+      <!-- TODO: Subir la captura estática del panel /admin a /images/ y ajustar el nombre/extensión si hace falta -->
+      <figure>
+        <img
+          src="../images/pedidos-metricas.png"
+          alt="Panel privado de métricas y administración"
+        />
+        <figcaption>
+          Panel de administración (<code>/admin</code>) con indicadores de
+          pedidos pendientes y controlados, tasa de faltantes y Top de SKUs.
+        </figcaption>
+      </figure>
+
+      <h3>Despliegue y operación</h3>
+
+      <p>
+        Despliegue continuo desde GitHub hacia <code>Railway</code>. La
+        aplicación usa <code>Node.js 22 LTS</code> y variables de entorno para
+        <code>mongoURL</code>, <code>sessionSecret</code>,
+        <code>ADMIN_EMAIL</code> y las credenciales de Microsoft Entra ID
+        (<code>appId</code>, <code>tenantId</code> y <code>tokenSecret</code>).
+        Las planillas subidas se guardan en <code>public/docs</code>, con un
+        volumen montado para persistirlas entre redeploys.
+      </p>
+
+      <p>
+        La demo corre en un proyecto y una base MongoDB separados, con
+        <code>DEMO_MODE=true</code>: deshabilita el login de Microsoft, crea un
+        administrador local solo para la demo y permite probar con usuarios
+        <code>@demo</code> sin acceso a datos reales.
+      </p>
+
+      <hr />
+
+      <p><a href="../index.html">← Volver al inicio</a></p>
+    </div>
+  </body>
+</html>
